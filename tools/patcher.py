@@ -1,4 +1,5 @@
 """Apply the selected patches to one main.dol."""
+
 import os
 import sys
 
@@ -8,7 +9,7 @@ from dol import Dol
 from ops import apply_static
 from regions import REGIONS
 
-ORDER = ('cc', 'cc_yb', 'gc', 'gc_yb')
+ORDER = ("cc", "cc_yb", "gc", "gc_yb")
 
 
 def detect_region(dol):
@@ -30,27 +31,27 @@ def status(dol, region):
             continue
         f = features.load(name, region)
         if f.is_applied(dol):
-            out[name] = 'patched'
+            out[name] = "patched"
         elif not f.check_pristine(dol):
-            out[name] = 'clean'
+            out[name] = "clean"
         else:
-            out[name] = 'mismatch'
+            out[name] = "mismatch"
     return out
 
 
 def patch(dol, region, which):
     """Patch `dol` (a dol.Dol) in place with the features named in `which`."""
     which = list(which)
-    if 'cc' in which and 'cc_yb' in which:
-        raise ValueError('Cannot select both Classic Controller (B/A Mode) and (Y/B Mode)')
-    if 'gc' in which and 'gc_yb' in which:
-        raise ValueError('Cannot select both GameCube controller (B/A Mode) and (Y/B Mode)')
+    if "cc" in which and "cc_yb" in which:
+        raise ValueError("Cannot select both Classic Controller (B/A Mode) and (Y/B Mode)")
+    if "gc" in which and "gc_yb" in which:
+        raise ValueError("Cannot select both GameCube controller (B/A Mode) and (Y/B Mode)")
 
     # GC requires the corresponding CC hook to handle synthesized CC inputs
-    if 'gc' in which and 'cc' not in which and 'cc_yb' not in which:
-        which.append('cc')
-    if 'gc_yb' in which and 'cc' not in which and 'cc_yb' not in which:
-        which.append('cc_yb')
+    if "gc" in which and "cc" not in which and "cc_yb" not in which:
+        which.append("cc")
+    if "gc_yb" in which and "cc" not in which and "cc_yb" not in which:
+        which.append("cc_yb")
 
     feats = [features.load(n, region) for n in ORDER if n in which]
     feats = [f for f in feats if not f.is_applied(dol)]
@@ -67,35 +68,36 @@ def patch_file(src, dst, region, which):
     return done
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import argparse
-    ap = argparse.ArgumentParser(description='Patch a Wario Land: Shake It! main.dol')
-    ap.add_argument('src')
-    ap.add_argument('dst')
-    ap.add_argument('--region', choices=sorted(REGIONS), help='default: detect')
-    ap.add_argument('--mode', choices=['ba', 'yb'], default='ba', help='controller mode (default: ba)')
-    ap.add_argument('--cc', action='store_true', help='Classic Controller')
-    ap.add_argument('--gc', action='store_true', help='GameCube controller (port 1)')
-    ap.add_argument('--cc-yb', action='store_true', help='Classic Controller (Y/B Mode)')
-    ap.add_argument('--gc-yb', action='store_true', help='GameCube controller (Y/B Mode)')
+
+    ap = argparse.ArgumentParser(description="Patch a Wario Land: Shake It! main.dol")
+    ap.add_argument("src")
+    ap.add_argument("dst")
+    ap.add_argument("--region", choices=sorted(REGIONS), help="default: detect")
+    ap.add_argument("--mode", choices=["ba", "yb"], default="ba", help="controller mode (default: ba)")
+    ap.add_argument("--cc", action="store_true", help="Classic Controller")
+    ap.add_argument("--gc", action="store_true", help="GameCube controller (port 1)")
+    ap.add_argument("--cc-yb", action="store_true", help="Classic Controller (Y/B Mode)")
+    ap.add_argument("--gc-yb", action="store_true", help="GameCube controller (Y/B Mode)")
     a = ap.parse_args()
 
     d = Dol(a.src)
     reg = a.region or detect_region(d)
     if not reg:
-        sys.exit('could not identify this main.dol; pass --region')
+        sys.exit("could not identify this main.dol; pass --region")
 
-    explicit = [n for n in ORDER if getattr(a, n.replace('_', '-'), False) or getattr(a, n, False)]
+    explicit = [n for n in ORDER if getattr(a, n.replace("_", "-"), False) or getattr(a, n, False)]
     if explicit:
         which = explicit
     else:
         # Default based on --mode and whether --cc or --gc specified
         if a.cc and not a.gc:
-            which = ['cc_yb' if a.mode == 'yb' else 'cc']
+            which = ["cc_yb" if a.mode == "yb" else "cc"]
         elif a.gc and not a.cc:
-            which = ['gc_yb' if a.mode == 'yb' else 'gc']
+            which = ["gc_yb" if a.mode == "yb" else "gc"]
         else:
             # Default: both CC and GC enabled
-            which = ['cc_yb', 'gc_yb'] if a.mode == 'yb' else ['cc', 'gc']
+            which = ["cc_yb", "gc_yb"] if a.mode == "yb" else ["cc", "gc"]
 
-    print(reg, REGIONS[reg]['label'], '->', ', '.join(patch_file(a.src, a.dst, reg, which)))
+    print(reg, REGIONS[reg]["label"], "->", ", ".join(patch_file(a.src, a.dst, reg, which)))
